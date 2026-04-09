@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: smart-route-logistics
+    env: docker
+    region: singapore
+    plan: free
+    envVars:
+      - key: PORT
+        value: 8000
+      - key: DATABASE_URL
+        value: sqlite:///./logistics.db

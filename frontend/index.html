@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Smart Route Logistics - AI-powered delivery route optimization system using Agentic AI">
+    <title>Smart Route Logistics | Agentic AI</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Leaflet.js Map Library -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+    <!-- ===== HEADER ===== -->
+    <header id="app-header">
+        <div class="header-left">
+            <div class="logo-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                    <path d="M2 17l10 5 10-5"/>
+                    <path d="M2 12l10 5 10-5"/>
+                </svg>
+            </div>
+            <div>
+                <h1>Smart Route Logistics</h1>
+                <p class="subtitle">Powered by Agentic AI</p>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="weather-badge" id="weather-badge">
+                <span class="weather-icon">☀️</span>
+                <span id="weather-text">Loading...</span>
+            </div>
+            <div class="status-indicator" id="api-status">
+                <span class="status-dot"></span>
+                <span>System Online</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===== MAIN LAYOUT ===== -->
+    <main id="app-main">
+        <!-- LEFT SIDEBAR -->
+        <aside id="sidebar">
+            <!-- Tab Navigation -->
+            <div class="tab-nav">
+                <button class="tab-btn active" data-tab="locations-tab" id="btn-locations-tab">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                    Locations
+                </button>
+                <button class="tab-btn" data-tab="optimize-tab" id="btn-optimize-tab">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                    Optimize
+                </button>
+                <button class="tab-btn" data-tab="tracking-tab" id="btn-tracking-tab">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    Track
+                </button>
+            </div>
+
+            <!-- LOCATIONS TAB -->
+            <div class="tab-content active" id="locations-tab">
+                <div class="panel-section">
+                    <h3>📦 Delivery Locations</h3>
+                    <div id="locations-list" class="locations-list">
+                        <div class="loading-shimmer">Loading locations...</div>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h3>➕ Add New Location</h3>
+                    <form id="add-location-form" class="form-compact">
+                        <div class="form-group">
+                            <label for="loc-name">Name</label>
+                            <input type="text" id="loc-name" placeholder="e.g., Pune Station" required>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="loc-lat">Latitude</label>
+                                <input type="number" id="loc-lat" step="0.0001" placeholder="18.5204" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="loc-lng">Longitude</label>
+                                <input type="number" id="loc-lng" step="0.0001" placeholder="73.8567" required>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="loc-priority">Priority</label>
+                                <select id="loc-priority">
+                                    <option value="high">🔴 High</option>
+                                    <option value="medium" selected>🟡 Medium</option>
+                                    <option value="low">🟢 Low</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="loc-demand">Weight (kg)</label>
+                                <input type="number" id="loc-demand" value="10" min="0" step="0.5">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary" id="btn-add-location">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                            Add Location
+                        </button>
+                    </form>
+                </div>
+                
+                <div class="panel-section">
+                    <h3>➕ Add New Vehicle</h3>
+                    <form id="add-vehicle-form" class="form-compact">
+                        <div class="form-group">
+                            <label for="veh-name">Vehicle Name</label>
+                            <input type="text" id="veh-name" placeholder="e.g., My Truck" required>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="veh-capacity">Capacity (kg)</label>
+                                <input type="number" id="veh-capacity" placeholder="1000" min="1" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="veh-fuel">Fuel Cons. (L/km)</label>
+                                <input type="number" id="veh-fuel" step="0.01" placeholder="0.10" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary" id="btn-add-vehicle">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>
+                            Add Vehicle
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- OPTIMIZE TAB -->
+            <div class="tab-content" id="optimize-tab">
+                <div class="panel-section">
+                    <h3>🧮 Route Optimization</h3>
+                    <div class="form-compact">
+                        <div class="form-group">
+                            <label for="opt-vehicle">Vehicle</label>
+                            <select id="opt-vehicle">
+                                <option value="">Loading vehicles...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="opt-algorithm">Algorithm</label>
+                            <select id="opt-algorithm">
+                                <option value="dijkstra" selected>🔵 Dijkstra (TSP - All Locations)</option>
+                                <option value="astar">🟢 A* (TSP - Heuristic)</option>
+                                <option value="vrp">🟣 VRP (Vehicle Routing & Capacity)</option>
+                                <option value="dynamic_backhaul">🟠 Dynamic Backhaul (Target + Opportunistic)</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="target-loc-group" style="display: none;">
+                            <label for="opt-target">Primary Target Location</label>
+                            <select id="opt-target">
+                                <option value="">Loading locations...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Delivery Selection</label>
+                            <div id="opt-locations-checklist" class="checkbox-list">
+                                <!-- Populated dynamically -->
+                                <div class="loading-shimmer">Loading...</div>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary" id="btn-optimize" onclick="optimizeRoute()">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                            Optimize Route
+                        </button>
+                        <button class="btn btn-secondary" id="btn-compare" onclick="compareAlgorithms()">
+                            📊 Compare All Algorithms
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Results Section -->
+                <div class="panel-section" id="results-section" style="display: none;">
+                    <h3>📊 Optimization Results</h3>
+                    <div id="results-content"></div>
+                </div>
+
+                <!-- Comparison Section -->
+                <div class="panel-section" id="comparison-section" style="display: none;">
+                    <h3>📊 Algorithm Comparison</h3>
+                    <div id="comparison-content"></div>
+                    <canvas id="comparison-chart" height="200"></canvas>
+                </div>
+            </div>
+
+            <!-- TRACKING TAB -->
+            <div class="tab-content" id="tracking-tab">
+                <div class="panel-section">
+                    <h3>📍 Live Tracking</h3>
+                    <div class="form-compact">
+                        <div class="form-group">
+                            <label for="track-job-id">Job ID</label>
+                            <input type="number" id="track-job-id" placeholder="Enter Job ID" min="1">
+                        </div>
+                        <div class="btn-row">
+                            <button class="btn btn-success" id="btn-start-tracking" onclick="startTracking()">
+                                ▶️ Start Tracking
+                            </button>
+                            <button class="btn btn-danger" id="btn-stop-tracking" onclick="stopTracking()" disabled>
+                                ⏹️ Stop
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tracking Status -->
+                <div class="panel-section" id="tracking-status" style="display: none;">
+                    <h3>🚛 Delivery Progress</h3>
+                    <div class="progress-container">
+                        <div class="progress-bar" id="tracking-progress-bar">
+                            <div class="progress-fill" id="tracking-progress-fill" style="width: 0%"></div>
+                        </div>
+                        <span class="progress-text" id="tracking-progress-text">0%</span>
+                    </div>
+                    <div class="tracking-details">
+                        <div class="tracking-detail-item">
+                            <span class="detail-label">Status</span>
+                            <span class="detail-value" id="tracking-status-text">Waiting...</span>
+                        </div>
+                        <div class="tracking-detail-item">
+                            <span class="detail-label">Current Stop</span>
+                            <span class="detail-value" id="tracking-current-stop">—</span>
+                        </div>
+                        <div class="tracking-detail-item">
+                            <span class="detail-label">Next Stop</span>
+                            <span class="detail-value" id="tracking-next-stop">—</span>
+                        </div>
+                    </div>
+
+                    <!-- Tracking Log -->
+                    <div class="tracking-log" id="tracking-log">
+                        <h4>📋 Event Log</h4>
+                        <div id="tracking-log-entries"></div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAP AREA -->
+        <section id="map-container">
+            <div id="map"></div>
+            <!-- Map Overlay Stats -->
+            <div class="map-overlay-stats" id="map-stats">
+                <div class="stat-chip" id="stat-locations">
+                    <span class="stat-value">0</span>
+                    <span class="stat-label">Locations</span>
+                </div>
+                <div class="stat-chip" id="stat-distance">
+                    <span class="stat-value">—</span>
+                    <span class="stat-label">Distance</span>
+                </div>
+                <div class="stat-chip" id="stat-time">
+                    <span class="stat-value">—</span>
+                    <span class="stat-label">ETA</span>
+                </div>
+                <div class="stat-chip" id="stat-cost">
+                    <span class="stat-value">—</span>
+                    <span class="stat-label">Fuel Cost</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container"></div>
+
+    <!-- Scripts -->
+    <script src="/static/js/app.js"></script>
+    <script src="/static/js/map.js"></script>
+    <script src="/static/js/tracking.js"></script>
+    <script src="/static/js/charts.js"></script>
+</body>
+</html>
