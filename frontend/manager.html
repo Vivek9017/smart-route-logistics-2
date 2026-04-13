@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fleet Manager Dashboard - Light Mode</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- Leaflet CSS for FREE map rendering -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="/static/css/prototype.css">
+</head>
+<body>
+    <div class="app-container" style="display: flex; height: 100vh; overflow: hidden;">
+        <!-- Global Smart Alerts Toast Container -->
+        <div id="toast-container" style="position:fixed; top:20px; right:20px; z-index:9999; display:flex; flex-direction:column; gap:10px;"></div>
+        
+        <!-- LEFT PANEL: Realistic Control Hub (400px wide) -->
+        <aside class="left-panel" style="width: 420px; background:var(--bg-light); border-right:1px solid var(--panel-border); height:100vh; overflow-y:auto; padding:20px; box-sizing:border-box; flex-shrink: 0; display:flex; flex-direction:column; gap:20px; z-index:100;">
+            
+            <header style="display:flex; justify-content:space-between; align-items:flex-start;">
+                <div>
+                    <h2 style="margin:0; font-weight:800; color:var(--primary); font-size:1.4rem;">HQ Command</h2>
+                    <p style="margin:0; font-size:0.85rem; color:var(--text-muted); margin-top:2px;">Live Fleet Operations</p>
+                </div>
+                <div style="display:flex; gap:10px; align-items:center;">
+                    <span id="manager-name" style="background:var(--bg-input); padding:4px 10px; border-radius:12px; font-size:0.8rem; font-weight:bold; color:var(--primary);">Manager</span>
+                    <button id="theme-toggle" class="btn btn-secondary" style="padding:4px 8px; font-size:0.75rem; border-radius:6px;">🌙</button>
+                    <button id="logout-btn" class="btn btn-secondary" style="padding:4px 8px; font-size:0.75rem; border-radius:6px;">Logout</button>
+                </div>
+            </header>
+            
+            <!-- A) Fleet Overview (Top Cards) -->
+            <section>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                    <div class="top-card" style="padding:15px; grid-column: span 2; background:var(--bg-card); border:1px solid var(--panel-border);">
+                        <div style="color:var(--text-muted); font-size:0.8rem; font-weight:600;">Total Vehicles</div>
+                        <div id="overview-total" style="font-size:1.8rem; font-weight:800; color:var(--primary);">4</div>
+                    </div>
+                    <div class="top-card" style="padding:15px; background:#dcfce7; border:1px solid #bbf7d0;">
+                        <div style="color:#166534; font-size:0.8rem; font-weight:700;">Active (Moving)</div>
+                        <div id="overview-active" style="font-size:1.4rem; font-weight:800; color:#16a34a;">2</div>
+                    </div>
+                    <div class="top-card" style="padding:15px; background:#fee2e2; border:1px solid #fecaca;">
+                        <div style="color:#991b1b; font-size:0.8rem; font-weight:700;">Idle / Stopped</div>
+                        <div id="overview-idle" style="font-size:1.4rem; font-weight:800; color:#dc2626;">2</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- B) Driver List Controller -->
+            <section style="display:flex; flex-direction:column; flex:1; min-height:0;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                    <h3 style="margin:0; font-size:1.05rem; font-weight:800; color:var(--text-main);">Live Roster</h3>
+                    <select id="driver-filter" class="btn btn-secondary" style="padding:4px 8px; font-size:0.8rem; border-radius:6px; cursor:pointer;">
+                        <option value="All">Show All</option>
+                        <option value="Moving">🟢 Only Moving</option>
+                        <option value="Idle">🔴 Only Idle</option>
+                    </select>
+                </div>
+
+                <!-- Scrollable Feed -->
+                <div id="driver-list" style="display:flex; flex-direction:column; gap:10px; overflow-y:auto; padding-right:5px; flex:1; min-height:0; padding-bottom:15px;">
+                    <!-- Dynamically populated UI list -->
+                </div>
+            </section>
+            
+            <button class="btn btn-primary large-btn" id="btn-assign-load" style="padding:12px; font-weight:700; width:100%; border-radius:8px;">
+                🎯 Auto-Assign Return Loads
+            </button>
+        </aside>
+
+        <!-- RIGHT FIXED PANEL: Global Tracking Map -->
+        <main class="right-panel" style="flex:1; position:relative; min-width:0;">
+            <div id="map" style="width:100%; height:100%;"></div>
+        </main>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Simple Chart.js Library -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="/static/js/manager.js"></script>
+</body>
+</html>

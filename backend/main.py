@@ -4,7 +4,7 @@
 Entry point for the backend server.
 Mounts all routers, initializes database, and sets up WebSocket.
 """
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
@@ -12,7 +12,7 @@ import os
 
 from backend.database.database import init_db
 from backend.database.seed_data import seed_database
-from backend.routes import delivery, optimization, tracking, weather
+from backend.routes import delivery, optimization, tracking, weather, auth
 from backend.agents.monitoring_agent import MonitoringAgent
 
 # --- Initialize FastAPI App ---
@@ -40,6 +40,7 @@ app.include_router(delivery.router)
 app.include_router(optimization.router)
 app.include_router(tracking.router)
 app.include_router(weather.router)
+app.include_router(auth.router)
 
 # --- Serve Frontend Static Files ---
 frontend_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "frontend")
@@ -51,13 +52,13 @@ if os.path.exists(frontend_dir):
 @app.on_event("startup")
 async def startup_event():
     """Initialize database and seed data on startup."""
-    print("\n🚀 Starting Smart Route Logistics Server...")
+    print("\nStarting Smart Route Logistics Server...")
     print("=" * 50)
     init_db()
     seed_database()
     print("=" * 50)
-    print("✅ Server ready! Open http://localhost:8000 in your browser")
-    print("📖 API Docs: http://localhost:8000/docs")
+    print("Server ready! Open http://localhost:8000 in your browser")
+    print("API Docs: http://localhost:8000/docs")
     print("=" * 50 + "\n")
 
 
@@ -92,15 +93,31 @@ async def websocket_tracking(websocket: WebSocket, job_id: int):
 # --- Serve Frontend ---
 @app.get("/")
 async def serve_frontend():
-    """Serve the frontend dashboard."""
-    index_path = os.path.join(frontend_dir, "index.html")
-    if os.path.exists(index_path):
-        return FileResponse(index_path)
+    """Serve the login page by default."""
+    login_path = os.path.join(frontend_dir, "login.html")
+    if os.path.exists(login_path):
+        return FileResponse(login_path)
     return {
         "message": "Smart Route Logistics API",
         "docs": "/docs",
         "version": "1.0.0",
     }
+
+
+@app.get("/driver.html")
+async def serve_driver():
+    path = os.path.join(frontend_dir, "driver.html")
+    if os.path.exists(path):
+        return FileResponse(path)
+    raise HTTPException(status_code=404, detail="Not Found")
+
+
+@app.get("/manager.html")
+async def serve_manager():
+    path = os.path.join(frontend_dir, "manager.html")
+    if os.path.exists(path):
+        return FileResponse(path)
+    raise HTTPException(status_code=404, detail="Not Found")
 
 
 # --- Health Check ---

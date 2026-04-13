@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Driver Dashboard - Light Mode</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- Leaflet CSS for FREE map rendering -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="/static/css/prototype.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Global Smart Alerts Toast Container -->
+        <div id="toast-container" style="position:fixed; top:20px; right:20px; z-index:9999; display:flex; flex-direction:column; gap:10px;"></div>
+        
+        <!-- LEFT SIDE: Fixed Sidebar Navigation -->
+        <aside class="app-sidebar">
+            <div class="sidebar-header">
+                <h2>Logistics Pro</h2>
+                <p>Driver Edition</p>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <a class="nav-item active" data-tab="tab-dashboard">
+                    <span class="nav-icon">🏠</span> Dashboard
+                </a>
+                <a class="nav-item" data-tab="tab-fuel">
+                    <span class="nav-icon">⛽</span> Fuel
+                </a>
+                <a class="nav-item" data-tab="tab-route">
+                    <span class="nav-icon">🗺️</span> Route
+                </a>
+                <a class="nav-item" data-tab="tab-profit">
+                    <span class="nav-icon">💰</span> Profit
+                </a>
+                <a class="nav-item" data-tab="tab-tracking">
+                    <span class="nav-icon">📡</span> Tracking
+                </a>
+                <a class="nav-item" data-tab="tab-return">
+                    <span class="nav-icon">🔄</span> Return Load
+                </a>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <button class="btn btn-success large-btn" id="btn-start-trip" style="padding:10px;">
+                    ▶️ Start Trip
+                </button>
+                <button class="btn btn-danger large-btn" id="btn-end-trip" style="padding:10px; display:none;">
+                    🛑 End Trip
+                </button>
+                <div style="display:flex; gap:10px; margin-top:15px;">
+                    <button id="theme-toggle" class="btn btn-secondary" style="flex:1;">🌙 Theme</button>
+                    <button id="logout-btn" class="btn btn-secondary" style="flex:1;">Logout</button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- RIGHT SIDE: Scrollable Main Content -->
+        <!-- LEFT METRICS PANEL (Scrollable Tab Container) -->
+        <main class="left-panel">
+            <header class="content-header" style="margin-bottom: 20px;">
+                <h3 style="margin:0; font-weight:800; color:var(--primary);">Driver Command</h3>
+                <div class="user-badge" id="driver-name" style="background:var(--bg-input); padding:5px 12px; border-radius:20px; font-size:0.85rem; font-weight:bold;">Driver</div>
+            </header>
+
+            <!-- TAB: Dashboard (LocoNav Primary) -->
+            <div id="tab-dashboard" class="tab-content active">
+                <div class="top-card" style="margin-bottom:15px; border-left:4px solid var(--primary);">
+                    <div class="title">Trip Management</div>
+                    <div style="font-size:0.85rem; color:var(--text-muted); margin-bottom:15px;">LocoNav Live Engine Module</div>
+                    
+                    <button class="btn btn-success large-btn" id="btn-start-trip" style="padding:15px; width:100%;">▶️ Start Trip Mission</button>
+                    <button class="btn btn-danger large-btn" id="btn-end-trip" style="padding:15px; width:100%; display:none;">🛑 End Trip Mission</button>
+                </div>
+
+                <div class="top-card" style="margin-bottom:15px;">
+                    <div class="title" style="color:var(--orange);">LocoNav Ongoing Status</div>
+                    <div style="margin-top:10px; font-size:0.9rem; color:var(--text-main); display:flex; flex-direction:column; gap:8px;">
+                        <div style="display:flex; justify-content:space-between;"><span>Status:</span> <strong id="loco-status" style="color:var(--green);">Awaiting Start</strong></div>
+                        <div style="display:flex; justify-content:space-between;"><span>Distance Traveled:</span> <strong id="loco-dist">0.0 km</strong></div>
+                        <div style="display:flex; justify-content:space-between;"><span>Time Elapsed:</span> <strong id="loco-time">0m 0s</strong></div>
+                    </div>
+                </div>
+
+                <!-- Interactive Geofence Hooks -->
+                <div id="geofence-alert" style="display:none; background:#dbeafe; color:#1e40af; padding:15px; border-radius:8px; margin-top:20px; font-weight:bold; border-left:4px solid var(--primary); transition: all 0.3s;">
+                    📍 Warehouse Geofence Breached
+                </div>
+
+                <button class="btn btn-danger" id="btn-sos" style="width:100%; margin-top:15px; padding:15px; font-weight:800; font-size:1.1rem; border-radius:8px; box-shadow:0 5px 15px rgba(220,38,38,0.3);">
+                    🆘 TRIGGER EMERGENCY (SOS)
+                </button>
+            </div>
+
+            <!-- TAB: Fuel Details -->
+            <div id="tab-fuel" class="tab-content">
+                <!-- Vehicle Configulator -->
+                <div class="top-card" style="margin-bottom:15px; border-left:4px solid var(--primary);">
+                    <div class="title" style="display:flex; justify-content:space-between;">
+                        <span>🚚 Vehicle Configurator</span>
+                    </div>
+                    <select id="vehicle-select" style="width:100%; padding:8px; border-radius:5px; border:1px solid #ccc; margin-top:5px; background:var(--bg-input); color:var(--text-main); font-weight:bold;">
+                        <option value="tata_ace">Tata Ace</option>
+                        <option value="ashok_leyland">Ashok Leyland Dost</option>
+                        <option value="eicher_pro">Eicher Pro 2049</option>
+                        <option value="tata_407">Tata 407</option>
+                        <option value="bharat_benz">BharatBenz 1217</option>
+                        <option value="mahindra_blazo">Mahindra Blazo X</option>
+                    </select>
+                    <div style="font-size:0.85rem; margin-top:10px; display:flex; justify-content:space-between;">
+                        <span id="veh-fuel" style="font-weight:700; color:var(--orange);">Diesel</span>
+                        <span id="veh-load" style="font-weight:700; color:var(--text-main);">750 kg</span>
+                    </div>
+                </div>
+
+                <!-- Legacy Manual Fuel Input Overrides -->
+                <div class="top-card" style="margin-bottom:15px;">
+                    <div class="title" style="color:var(--text-main);">Manual Fuel Overrides</div>
+                    <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">Fallback to legacy explicit inputs</div>
+                    <div style="display:flex; gap:10px; margin-top:5px;">
+                        <div style="flex:1;">
+                            <label style="font-size:0.8rem; font-weight:600;">Distance (KM)</label>
+                            <input type="number" id="fuel-dist" value="45" min="1" oninput="calculateFuel()" style="width:100%; padding:8px; border-radius:5px; border:1px solid #ccc; margin-top:3px; box-sizing:border-box;">
+                        </div>
+                        <div style="flex:1;">
+                            <label style="font-size:0.8rem; font-weight:600;">Mileage (km/l)</label>
+                            <input type="number" id="fuel-mileage" value="22" min="1" oninput="calculateFuel()" style="width:100%; padding:8px; border-radius:5px; border:1px solid #ccc; margin-top:3px; box-sizing:border-box;">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Final Calculations -->
+                <div class="top-card" style="background:#f8fafc; border:1px dashed #cbd5e1;">
+                    <div class="title">Live Fuel Projection</div>
+                    <div style="margin-top:10px; display:flex; justify-content:space-between; font-size:1.1rem;">
+                        <span style="font-weight:700; color:var(--text-main)" id="fuel-req">0.0 L</span>
+                        <span style="color:var(--orange); font-weight:700;" id="fuel-cost">Est: ₹ 0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: Route Information -->
+            <div id="tab-route" class="tab-content">
+                <div class="top-card" style="margin-bottom:15px;">
+                    <div class="title" style="color:var(--primary); display:flex; justify-content:space-between;">
+                        <span>🗺️ Route Selection Engine</span>
+                        <span id="route-veh-badge" style="background:#e2e8f0; color:#475569; padding:2px 8px; border-radius:12px; font-size:0.7rem;">Light Rig</span>
+                    </div>
+                    <div id="route-suggestion-box" style="margin-top:15px; display:flex; flex-direction:column; gap:12px;"></div>
+                </div>
+                
+                <div class="top-card" style="background-color: #f0fdf4; border-color: #bbf7d0; margin-bottom:15px;">
+                    <div class="title" style="color:var(--green);">AI Cargo Load Filters</div>
+                    <div style="margin-top:10px; font-weight:600; color:var(--text-main);" id="ai-load-suggestion">
+                        🤖 Waiting for load manifest constraints...
+                    </div>
+                    <button class="btn btn-secondary" onclick="generateAISuggestion()" style="margin-top:15px; width:100%; padding: 8px 15px; font-size:0.85rem;">
+                        Analyze & Verify Payloads
+                    </button>
+                </div>
+            </div>
+
+            <!-- TAB: Profit Overview -->
+            <div id="tab-profit" class="tab-content">
+                <div class="top-card" style="margin-bottom:15px; border-left:4px solid var(--green);">
+                    <div class="title">Trip Financials Matrix</div>
+                    <div style="font-size:0.9rem; margin-top:15px; display:flex; flex-direction:column; gap:10px; color:var(--text-muted);">
+                        <div style="display:flex; justify-content:space-between;"><span>Earnings (Dist x Load Rate):</span> <strong id="trip-earn" style="color:var(--text-main); font-size:1.1rem;">₹ 0</strong></div>
+                        <div style="display:flex; justify-content:space-between;"><span>Expenses (Fuel & Ops):</span> <strong id="trip-exp" style="color:var(--red); font-size:1.1rem;">₹ 0</strong></div>
+                    </div>
+                    <div style="margin-top:15px; padding-top:15px; border-top:2px dashed #cbd5e1; display:flex; justify-content:space-between; align-items:center;">
+                        <span style="font-weight:900; color:var(--text-main); font-size:1.2rem;">Final Net Profit</span>
+                        <span class="val green" id="profit-val" style="font-size:1.6rem; font-weight:900;">₹ 0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: Live Tracking / LocoNav -->
+            <div id="tab-tracking" class="tab-content">
+                <div class="top-card" style="margin-bottom:15px; border-left: 4px solid var(--orange);">
+                    <div class="title" style="color:var(--orange);">LocoNav Driver Behavior</div>
+                    <div style="margin-top:5px; display:flex; align-items:center; gap:10px;">
+                        <div class="val" id="driver-score-val" style="color:var(--green); font-size:1.4rem;">98 / 100</div>
+                        <span id="driver-score-status" style="background:var(--green); color:white; padding:3px 8px; border-radius:10px; font-size:0.75rem; font-weight:bold;">Good</span>
+                    </div>
+                    <div style="margin-top:15px; font-size:0.85rem; color:var(--text-muted); display:flex; flex-direction:column; gap:8px;" id="behavior-metrics">
+                        <div style="display:flex; justify-content:space-between;"><strong>Live Speed:</strong> <span id="loco-speed" style="color:var(--primary); font-weight:bold;">0 km/h</span></div>
+                        <div style="display:flex; justify-content:space-between;"><strong>Hard Braking:</strong> <span id="loco-stops">0 detected</span></div>
+                        <div style="display:flex; justify-content:space-between;"><strong>Idle Time:</strong> <span id="loco-idle">0 mins</span></div>
+                    </div>
+                </div>
+
+                <div class="top-card" style="margin-bottom:15px;">
+                    <div class="title" style="display:flex; justify-content:space-between;">
+                        <span>📍 Dynamic Itinerary</span>
+                    </div>
+                    <div id="multi-stop-path" style="margin-top:15px; display:flex; align-items:center; gap:10px; font-weight:bold; font-size:0.8rem; overflow-x:auto; padding-bottom:5px;">
+                        <em style="color:var(--text-muted);">Awaiting GPS nodes...</em>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: Return Load Suggestions -->
+            <div id="tab-return" class="tab-content">
+                <div class="top-card" style="border-left:4px solid var(--accent); margin-bottom:15px;">
+                    <div class="title">AI Return Load Bidding</div>
+                    <p style="font-size:0.8rem; color:var(--text-muted); margin-top:5px; margin-bottom:15px;">Smart proximity matching for backhauls to maintain continuous profitability.</p>
+                    
+                    <div id="return-load-container">
+                        <!-- Populated at end of trip, currently hidden or placeholder -->
+                        <em style="font-size:0.8rem; color:var(--text-muted);">Return load options will aggressively broadcast upon achieving your delivery dropoff.</em>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- RIGHT FIXED PANEL: The full screen map layout enforcing MapMyIndia/Simple styling -->
+        <section class="right-panel">
+            <div id="map"></div>
+        </section>
+        
+    </div>
+
+    <!-- Ethical Location Privacy Modal -->
+    <div class="modal-overlay" id="privacy-modal">
+        <div class="modal-content" style="background:#fff; color:var(--text-main); border:none; box-shadow:0 10px 30px rgba(0,0,0,0.15); max-width:400px; text-align:center;">
+            <div style="font-size:3rem; margin-bottom:10px;">🔒</div>
+            <h3 style="color:var(--text-main); margin-top:0;">Location Permission</h3>
+            <div class="modal-body" style="color:var(--text-muted); margin: 20px 0; font-size:0.95rem; line-height:1.5;">
+                <strong>Privacy message:</strong><br>
+                “Your data is used strictly for tracking and route optimization.”
+                <br><br>
+                <em style="font-size:0.85rem;">This helps us guide you safely and keep the fleet manager updated. We do not sell or share this data.</em>
+            </div>
+            <button class="btn btn-primary" style="width:100%; padding:15px; font-size:1.1rem;" onclick="acceptPrivacy()">I Understand & Allow</button>
+        </div>
+    </div>
+
+    <!-- Return Load Modal -->
+    <div class="modal-overlay" id="return-load-modal">
+        <div class="modal-content" style="background:#fff; color:var(--text-main); border:none; box-shadow:0 10px 30px rgba(0,0,0,0.15); max-width:600px;">
+            <h3 style="color:var(--primary); margin-top:0;">🎉 Trip Completed!</h3>
+            <div class="modal-body" style="color:var(--text-muted); margin: 20px 0;">
+                
+                <!-- Trip Summary Report -->
+                <div style="background:#f8fafc; padding:15px; border-radius:8px; border:1px solid #e2e8f0; margin-bottom: 25px;">
+                    <h4 style="margin:0 0 10px 0; color:var(--text-main);">📊 Trip Summary Report</h4>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; font-size:0.9rem; color:var(--text-main);">
+                        <div><span style="color:var(--text-muted);">Total Distance:</span> <strong id="summary-distance">45 km</strong></div>
+                        <div><span style="color:var(--text-muted);">Fuel Used:</span> <strong id="summary-fuel">9.0 L</strong></div>
+                        <div><span style="color:var(--text-muted);">Total Cost:</span> <strong id="summary-cost" style="color:var(--orange);">₹ 900</strong></div>
+                        <div><span style="color:var(--text-muted);">Profit Earned:</span> <strong id="summary-profit" style="color:var(--green);">₹ 4,200</strong></div>
+                        <div style="grid-column: span 2;"><span style="color:var(--text-muted);">Time Taken:</span> <strong id="summary-time">1 hr 15 mins</strong></div>
+                    </div>
+                </div>
+
+                <strong style="color:var(--text-main); font-size:1.1rem;">AI Return Load Suggestions:</strong>
+                <p style="font-size:0.85rem; margin-top:5px;">Scoring based on proximity, profit margin, and route alignment.</p>
+                
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:15px; margin-top:15px;">
+                    <!-- Best Highlighted Option -->
+                    <div class="return-load-card" style="background:#f0fdf4; padding:15px; border-radius:8px; border:2px solid var(--green); position:relative;">
+                        <div style="position:absolute; top:-12px; left:15px; background:var(--green); color:white; padding:3px 10px; font-size:0.75rem; border-radius:12px; font-weight:bold;">
+                            🌟 BEST OPTION (87% Match)
+                        </div>
+                        <div style="margin-top:10px;">
+                            <strong>📦 Pickup:</strong> Target Logistics Hub<br>
+                            <strong>🏁 Drop:</strong> Pune North Terminal<br>
+                            <strong>📏 Distance:</strong> 25 km<br>
+                            <strong>💰 Profit:</strong> <span style="color:var(--green); font-weight:bold;">₹ 2,400</span>
+                        </div>
+                        <button class="btn btn-primary" style="width:100%; margin-top:15px; padding:8px;" onclick="acceptReturnLoad()">Accept Load A</button>
+                    </div>
+
+                    <!-- Secondary Option -->
+                    <div class="return-load-card" style="background:var(--bg-input); padding:15px; border-radius:8px; border:1px solid #e2e8f0; opacity:0.85;">
+                        <strong style="color:var(--orange);">⚠️ 62% Match</strong>
+                        <div style="margin-top:10px; font-size:0.9rem;">
+                            <strong>📦 Pickup:</strong> South Distribution<br>
+                            <strong>🏁 Drop:</strong> Industrial Estate<br>
+                            <strong>📏 Distance:</strong> 58 km (Off-Route)<br>
+                            <strong>💰 Profit:</strong> <span style="color:var(--text-main); font-weight:bold;">₹ 1,800</span>
+                        </div>
+                        <button class="btn btn-secondary" style="width:100%; margin-top:15px; padding:8px;" onclick="acceptReturnLoad()">Accept Load B</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div style="text-align:center; margin-top: 15px;">
+                <button class="btn btn-secondary" style="width:fit-content; border:none; background:transparent; color:var(--text-muted); text-decoration:underline;" onclick="closeModal()">Skip all backhauls and return empty</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/static/js/driver.js"></script>
+</body>
+</html>

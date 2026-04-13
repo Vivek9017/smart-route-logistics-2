@@ -1,26 +1,25 @@
-# Environment
+# Environments
 .env
+.venv/
+venv/
+env/
 
-# Python
-__pycache__/
-*.py[cod]
-*.pyo
-*.egg-info/
+# Dependencies
+node_modules/
 dist/
 build/
-venv/
-.venv/
 
-# Database
+# Python caches
+__pycache__/
+*.pyc
+
+# Local Database
 *.db
-*.sqlite3
+logistics.db
 
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
+# Logs
+*.log
 
-# OS
+# Temp files
+*.tmp
 .DS_Store
-Thumbs.db

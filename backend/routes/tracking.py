@@ -248,3 +248,48 @@ async def handle_prompt_response(job_id: int, response: PromptResponse, db: Sess
     monitoring_agent.resume(job_id)
     
     return {"message": "Accepted, dynamic backhaul route updated & resumed"}
+
+
+# ======== NEW BACKEND TRACKING SYSTEM ========
+from pydantic import BaseModel
+
+class TrackingPayload(BaseModel):
+    driver: str
+    lat: float
+    lng: float
+    speed: float = 0.0
+    status: str = "Idle"
+
+@router.post("/tracking/update")
+async def update_tracking_location(payload: TrackingPayload, db: Session = Depends(get_db)):
+    """Receives live GPS updates from Driver Dashboard and persists to SQLite."""
+    from backend.database.models import TrackingLog
+    
+    log = TrackingLog(
+        driver_name=payload.driver,
+        latitude=payload.lat,
+        longitude=payload.lng,
+        speed=payload.speed,
+        status=payload.status
+    )
+    db.add(log)
+    db.commit()
+    return {"status": "success", "message": "Location logged persistently."}
+
+@router.get("/tracking/live")
+async def get_live_tracking(db: Session = Depends(get_db)):
+    """Returns the most recent GPS ping for every active driver."""
+    from backend.database.models import TrackingLog
+    from sqlalchemy import func
+    
+    # We want the latest log for each driver. 
+    # To keep it standard SQL compatible (SQLite grouping), we'll do python-side filter for simplicity since data is small
+    logs = db.query(TrackingLog).order_by(TrackingLog.timestamp.desc()).limit(1000).all()
+    
+    latest_by_driver = {}
+    for log in logs:
+        if log.driver_name not in latest_by_driver:
+            latest_by_driver[log.driver_name] = log.to_dict()
+            
+    return list(latest_by_driver.values())
+

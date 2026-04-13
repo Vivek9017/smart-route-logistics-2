@@ -173,3 +173,73 @@ class RouteStop(Base):
             "arrival_eta": self.arrival_eta,
             "status": self.status,
         }
+
+
+class User(Base):
+    """User for the Smart Route Logistics System (Driver or Manager)"""
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(100), nullable=False)
+    role = Column(String(20), nullable=False)  # 'driver' or 'manager'
+    phone = Column(String(20), unique=True, nullable=False)
+    password = Column(String(100), nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    
+    # Relationship to trips if driver
+    trips = relationship("Trip", back_populates="driver")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "name": self.name,
+            "role": self.role,
+            "phone": self.phone
+        }
+
+
+class Trip(Base):
+    """A trip record associated with a driver for the Agentic AI Prototype"""
+    __tablename__ = "trips"
+
+    trip_id = Column(Integer, primary_key=True, index=True)
+    driver_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    route = Column(String(500), nullable=False)
+    earnings = Column(Float, default=0.0)
+    fuel_cost = Column(Float, default=0.0)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    # Relationship to user
+    driver = relationship("User", back_populates="trips")
+
+    def to_dict(self):
+        return {
+            "trip_id": self.trip_id,
+            "driver_id": self.driver_id,
+            "route": self.route,
+            "earnings": self.earnings,
+            "fuel_cost": self.fuel_cost
+        }
+
+
+class TrackingLog(Base):
+    """Stores LIVE GPS tracking points for the dashboard live map"""
+    __tablename__ = "tracking_logs"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    driver_name = Column(String(100), nullable=False) # Simple reference
+    latitude = Column(Float, nullable=False)
+    longitude = Column(Float, nullable=False)
+    speed = Column(Float, default=0.0)
+    status = Column(String(50), default="Idle")
+    timestamp = Column(DateTime, default=datetime.utcnow)
+
+    def to_dict(self):
+        return {
+            "driver": self.driver_name,
+            "lat": self.latitude,
+            "lng": self.longitude,
+            "speed": self.speed,
+            "status": self.status,
+            "time": self.timestamp.strftime("%I:%M:%S %p") if self.timestamp else None
+        }
