@@ -43,12 +43,6 @@
             </nav>
             
             <div class="sidebar-footer">
-                <button class="btn btn-success large-btn" id="btn-start-trip" style="padding:10px;">
-                    ▶️ Start Trip
-                </button>
-                <button class="btn btn-danger large-btn" id="btn-end-trip" style="padding:10px; display:none;">
-                    🛑 End Trip
-                </button>
                 <div style="display:flex; gap:10px; margin-top:15px;">
                     <button id="theme-toggle" class="btn btn-secondary" style="flex:1;">🌙 Theme</button>
                     <button id="logout-btn" class="btn btn-secondary" style="flex:1;">Logout</button>
@@ -91,6 +85,12 @@
                 <button class="btn btn-danger" id="btn-sos" style="width:100%; margin-top:15px; padding:15px; font-weight:800; font-size:1.1rem; border-radius:8px; box-shadow:0 5px 15px rgba(220,38,38,0.3);">
                     🆘 TRIGGER EMERGENCY (SOS)
                 </button>
+
+                <!-- New Feature: Live Driver Map -->
+                <div class="top-card" style="margin-top:20px; border-left:4px solid var(--primary);">
+                    <div class="title">Live Driver Map</div>
+                    <div id="live-driver-map" style="height: 400px; margin-top: 15px; border-radius: 8px; z-index: 1;"></div>
+                </div>
             </div>
 
             <!-- TAB: Fuel Details -->
@@ -197,6 +197,13 @@
                     </div>
                     <div id="multi-stop-path" style="margin-top:15px; display:flex; align-items:center; gap:10px; font-weight:bold; font-size:0.8rem; overflow-x:auto; padding-bottom:5px;">
                         <em style="color:var(--text-muted);">Awaiting GPS nodes...</em>
+                    </div>
+                </div>
+
+                <div class="top-card" id="navigation-panel" style="margin-bottom:15px; display:none; border-left: 4px solid var(--primary);">
+                    <div class="title" style="color:var(--primary);">🧭 Live Navigation Steps</div>
+                    <div id="navigation-steps-container" style="margin-top:10px; display:flex; flex-direction:column; gap:8px; font-size:0.9rem; max-height:250px; overflow-y:auto; padding-right:5px;">
+                        <!-- Steps injected here via JS -->
                     </div>
                 </div>
             </div>

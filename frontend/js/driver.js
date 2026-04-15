@@ -121,38 +121,65 @@ document.addEventListener("DOMContentLoaded", () => {
                 badge.textContent = "HEAVY RIG DETECTED";
                 badge.style.background = "#fee2e2";
                 badge.style.color = "#dc2626";
-                
-                routeBox.innerHTML = `
-                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-                        <input type="radio" name="route-sel" checked>
-                        <div><strong style="color:var(--primary);">Primary Expressway</strong> (Recommended - 45m)</div>
-                    </label>
-                    <label style="display:flex; align-items:center; gap:8px; cursor:not-allowed; opacity:0.5;">
-                        <input type="radio" name="route-sel" disabled>
-                        <div><strong style="color:var(--red);">Narrow City Route</strong> (Avoid: Restrictions 🛑)</div>
-                    </label>
-                `;
             } else {
                 badge.textContent = "LIGHT RIG DETECTED";
                 badge.style.background = "#dcfce7";
                 badge.style.color = "#16a34a";
-                
-                routeBox.innerHTML = `
-                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-                        <input type="radio" name="route-sel" checked>
-                        <div><strong style="color:var(--green);">Shortest Urban Route</strong> (City Cuts - 25m)</div>
-                    </label>
-                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-                        <input type="radio" name="route-sel">
-                        <div><strong style="color:var(--orange);">Highway Bypass</strong> (Longer - 45m)</div>
-                    </label>
-                `;
             }
+            
+            // Trigger Multiple Route Comparison
+            generateRouteComparison(isHeavy);
         }
     });
-    
-    // Fire it once on load to populate the initial Tata Ace routes
-    document.getElementById("vehicle-select")?.dispatchEvent(new Event("change"));
+
+    window.generateRouteComparison = (isHeavy) => {
+        const routeBox = document.getElementById("route-suggestion-box");
+        routeBox.innerHTML = `<em>🔄 Fetching Alternate Routes from API...</em>`;
+        
+        setTimeout(() => {
+            // 1. Generate 2-3 routes (Simulating alternate routes from API)
+            const routes = [
+                { id: 1, name: isHeavy ? "Primary Expressway" : "Shortest Urban Route", dist: Math.floor(Math.random() * 10) + 40, time: Math.floor(Math.random() * 15) + 35, traffic: "Moderate" },
+                { id: 2, name: isHeavy ? "Highway Bypass" : "City Periphery", dist: Math.floor(Math.random() * 15) + 50, time: Math.floor(Math.random() * 20) + 40, traffic: "Light" },
+                { id: 3, name: isHeavy ? "Industrial Corridor" : "Narrow City Route", dist: Math.floor(Math.random() * 5) + 35, time: Math.floor(Math.random() * 30) + 50, traffic: "Heavy" }
+            ];
+
+            // 2 & 3. Compare and Highlight Best Route (Lowest time = Best)
+            let bestRoute = routes[0];
+            routes.forEach(r => {
+                if(r.time < bestRoute.time) bestRoute = r;
+            });
+
+            // 4. Show Panel
+            let html = `<div style="display:flex; flex-direction:column; gap:10px;">`;
+            routes.forEach(r => {
+                const isBest = r.id === bestRoute.id;
+                const disabled = (isHeavy && r.traffic === "Heavy") ? "disabled" : "";
+                const checked = (isBest && !disabled) ? "checked" : "";
+                const border = (isBest && !disabled) ? `border: 2px solid var(--green); background: #f0fdf4;` : `border: 1px solid #e2e8f0; background: var(--bg-input); opacity: ${disabled ? "0.6" : "1"};`;
+                const badgeInfo = (isBest && !disabled) ? `<span style="background:var(--green); color:white; padding:2px 8px; border-radius:12px; font-size:0.7rem; font-weight:bold; margin-left:10px;">🌟 BEST (Lowest Time)</span>` : '';
+                const avoidText = disabled ? `<span style="color:var(--red); font-size:0.8rem; margin-left:5px;">(Avoid: Restrictions 🛑)</span>` : '';
+
+                html += `
+                    <label style="display:flex; align-items:center; gap:10px; cursor:${disabled ? 'not-allowed' : 'pointer'}; padding: 12px; border-radius: 8px; ${border}">
+                        <input type="radio" name="route-sel" value="${r.id}" ${checked} ${disabled}>
+                        <div style="flex:1;">
+                            <div style="font-weight:bold; color:var(--text-main); display:flex; align-items:center; flex-wrap:wrap;">
+                                Route ${r.id}: ${r.name} ${badgeInfo} ${avoidText}
+                            </div>
+                            <div style="margin-top:5px; font-size:0.85rem; color:var(--text-muted); display:flex; gap:15px; flex-wrap:wrap;">
+                                <span>📏 ${r.dist} km</span>
+                                <span style="color:${(isBest && !disabled) ? 'var(--green)' : 'inherit'}; font-weight:${(isBest && !disabled) ? 'bold' : 'normal'}">⏱️ ${r.time} mins</span>
+                                <span>🚦 Traffic: ${r.traffic}</span>
+                            </div>
+                        </div>
+                    </label>
+                `;
+            });
+            html += `</div>`;
+            routeBox.innerHTML = html;
+        }, 800); // end setTimeout
+    }; // end generateRouteComparison
 
     // ======== Sidebar Financial & Analytics Engine ========
     window.calculateFuel = () => {
@@ -223,11 +250,15 @@ document.addEventListener("DOMContentLoaded", () => {
         }, 1200);
     };
 
+    // Fire vehicle-select once on load to populate initial routes
+    document.getElementById("vehicle-select")?.dispatchEvent(new Event("change"));
+
     // ======== Top Card Route & GPS Simulated Polling ========
     document.getElementById("btn-start-trip").addEventListener("click", () => {
         document.getElementById("btn-start-trip").style.display = "none";
         document.getElementById("btn-end-trip").style.display = "block";
-        document.getElementById("eta-badge").textContent = "ETA: Tracking Active...";
+        const etaBadge = document.getElementById("eta-badge");
+        if (etaBadge) etaBadge.textContent = "ETA: Tracking Active...";
 
         // ======== Multi-Stop Nearest Neighbor Routing ========
         const stops = [
@@ -252,6 +283,37 @@ document.addEventListener("DOMContentLoaded", () => {
         ];
         const multiPathDiv = document.getElementById("multi-stop-path");
         if(multiPathDiv) multiPathDiv.innerHTML = pathHTML.join(" ");
+
+        // ======== Display Basic Navigation Steps ========
+        const navPanel = document.getElementById("navigation-panel");
+        const navContainer = document.getElementById("navigation-steps-container");
+        if(navPanel && navContainer) {
+            navPanel.style.display = "block";
+            
+            // Extract route instructions (Mocking routing API)
+            const instructions = [
+                { text: "Head north on main road", dist: "0 m", icon: "⬆️" },
+                { text: "Go straight", dist: "500 m", icon: "⬆️" },
+                { text: "Turn left towards Industrial Corridor", dist: "200 m", icon: "⬅️" },
+                { text: "Merge onto Highway Bypass", dist: "1.2 km", icon: "🛣️" },
+                { text: "Take exit 4A", dist: "8 km", icon: "↗️" },
+                { text: "Turn right onto Warehouse Lane", dist: "300 m", icon: "➡️" },
+                { text: "Arrive at destination", dist: "50 m", icon: "🏁" }
+            ];
+            
+            navContainer.innerHTML = instructions.map((inst, index) => {
+                const isCurrent = index === 0;
+                const bg = isCurrent ? "background:#eff6ff; border:1px solid #bfdbfe;" : "background:var(--bg-input);";
+                const fw = isCurrent ? "color:var(--primary); font-weight:bold;" : "color:var(--text-main);";
+                return \`
+                    <div style="padding:10px; border-radius:6px; \${bg} \${fw} display:flex; gap:10px; align-items:center;">
+                        <span style="font-size:1.2rem;">\${inst.icon}</span>
+                        <div style="flex:1;">\${inst.text}</div>
+                        <div style="font-size:0.8rem; font-weight:bold; color:var(--text-muted);">\${inst.dist}</div>
+                    </div>
+                \`;
+            }).join("");
+        }
 
         // Predefined simulated route path
         const routeCoords = [
@@ -390,8 +452,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 currentIndex++;
             } else {
                 clearInterval(tripInterval);
-                document.getElementById("eta-badge").textContent = "Arrived at Destination";
-                document.getElementById("eta-badge").style.color = "var(--primary)";
+                const etaBadge = document.getElementById("eta-badge");
+                if (etaBadge) { etaBadge.textContent = "Arrived at Destination"; etaBadge.style.color = "var(--primary)"; }
                 document.getElementById("loco-status").textContent = "Trip Completed";
             }
         }, 500); 
@@ -465,4 +527,57 @@ document.addEventListener("DOMContentLoaded", () => {
         localStorage.setItem("privacy_accepted", "true");
         document.getElementById("privacy-modal").classList.remove("active");
     };
+
+    // ======== New Feature: Live Driver Map ========
+    setTimeout(() => {
+        const liveMapContainer = document.getElementById("live-driver-map");
+        if(liveMapContainer) {
+            const liveMap = L.map("live-driver-map").setView([20.5937, 78.9629], 5);
+            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                attribution: "&copy; OpenStreetMap contributors"
+            }).addTo(liveMap);
+            
+            let driverMarker = L.marker([20.5937, 78.9629]).addTo(liveMap).bindPopup("Driver Location").openPopup();
+            let accuracyCircle = L.circle([20.5937, 78.9629], {radius: 0, color: '#3b82f6', fillColor: '#3b82f6', fillOpacity: 0.15}).addTo(liveMap);
+            let isFirstLoc = true;
+            
+            if ("geolocation" in navigator) {
+                navigator.geolocation.watchPosition((position) => {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    const accuracy = position.coords.accuracy;
+                    
+                    const newLatLng = new L.LatLng(lat, lng);
+                    driverMarker.setLatLng(newLatLng);
+                    accuracyCircle.setLatLng(newLatLng);
+                    accuracyCircle.setRadius(accuracy);
+                    
+                    if(isFirstLoc) {
+                        liveMap.setView(newLatLng, 15);
+                        isFirstLoc = false;
+                    } else {
+                        liveMap.panTo(newLatLng); // Smooth movement dynamically centering on driver
+                    }
+                }, (error) => {
+                    console.warn("GPS Tracking Error:", error);
+                    if(error.code === error.PERMISSION_DENIED) {
+                        window.showSmartAlert("⚠️ Location access required", "Please enable GPS permissions in your browser to view your live tracker.", "danger");
+                    }
+                }, {
+                    enableHighAccuracy: true,
+                    maximumAge: 10000,
+                    timeout: 5000
+                });
+            } else {
+                console.warn("Geolocation API not supported by browser.");
+            }
+            
+            // Fix Leaflet sizing issue when tab is hidden initially
+            document.querySelectorAll(".sidebar-nav .nav-item").forEach(item => {
+                item.addEventListener("click", () => {
+                    setTimeout(() => liveMap.invalidateSize(), 200);
+                });
+            });
+        }
+    }, 100);
 });
