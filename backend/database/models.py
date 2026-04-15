@@ -243,3 +243,36 @@ class TrackingLog(Base):
             "status": self.status,
             "time": self.timestamp.strftime("%I:%M:%S %p") if self.timestamp else None
         }
+
+
+class DeliveryAssignment(Base):
+    """Assignment of a delivery location to a driver by a manager"""
+    __tablename__ = "delivery_assignments"
+
+    id = Column(Integer, primary_key=True, index=True)
+    delivery_id = Column(Integer, ForeignKey("delivery_locations.id"), nullable=False)
+    driver_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    manager_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    status = Column(String(30), default="pending")  # pending, accepted, in_progress, completed
+    notes = Column(String(500), default="")
+    created_at = Column(DateTime, default=datetime.utcnow)
+    completed_at = Column(DateTime, nullable=True)
+
+    delivery = relationship("DeliveryLocation")
+    driver = relationship("User", foreign_keys=[driver_id])
+    manager = relationship("User", foreign_keys=[manager_id])
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "delivery_id": self.delivery_id,
+            "driver_id": self.driver_id,
+            "manager_id": self.manager_id,
+            "status": self.status,
+            "notes": self.notes,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "completed_at": self.completed_at.isoformat() if self.completed_at else None,
+            "delivery": self.delivery.to_dict() if self.delivery else None,
+            "driver_name": self.driver.name if self.driver else None,
+            "manager_name": self.manager.name if self.manager else None,
+        }

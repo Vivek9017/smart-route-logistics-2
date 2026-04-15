@@ -58,32 +58,6 @@ async def start_tracking(job_id: int, db: Session = Depends(get_db)):
         })
 
     pending_locations = []
-    
-    # Always generate a dynamic route offer in Pune for testing
-    import random
-    
-    pune_places = [
-            {"name": "Viman Nagar Commercial", "lat": 18.5665, "lon": 73.9122},
-            {"name": "Koregaon Park Residential", "lat": 18.5362, "lon": 73.8939},
-            {"name": "Hinjewadi IT Park", "lat": 18.5913, "lon": 73.7389},
-            {"name": "Kothrud Depot", "lat": 18.5074, "lon": 73.8077},
-            {"name": "Magarpatta City", "lat": 18.5124, "lon": 73.9260},
-            {"name": "Shivajinagar Station Area", "lat": 18.5314, "lon": 73.8446},
-            {"name": "Baner Tech Hub", "lat": 18.5590, "lon": 73.7868}
-        ]
-    place = random.choice(pune_places)
-    dyn_id = -random.randint(1000, 9999)
-    
-    surprise_loc = {
-        "id": dyn_id,
-        "name": place["name"],
-        "latitude": place["lat"],
-        "longitude": place["lon"],
-        "demand_kg": round(random.uniform(5, 15), 1),
-        "address": "Pune, Maharashtra"
-    }
-    TEMP_LOCATIONS[dyn_id] = surprise_loc
-    pending_locations.append(surprise_loc)
 
     # Start tracking in background (non-blocking)
     import asyncio

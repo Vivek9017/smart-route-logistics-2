@@ -1,54 +1,49 @@
+/**
+ * Manager Dashboard — Smart Route Logistics
+ * All data is fetched from real backend APIs. No dummy/hardcoded data.
+ */
 document.addEventListener("DOMContentLoaded", () => {
-    window.showSmartAlert = (title, msg, type="warning") => {
+
+    // ======== Toast System ========
+    window.showSmartAlert = (title, msg, type = "warning") => {
         const toast = document.createElement("div");
-        toast.style.background = type === "warning" ? "#fffbeb" : (type === "danger" ? "#fef2f2" : "#eff6ff");
-        toast.style.color = type === "warning" ? "#b45309" : (type === "danger" ? "#991b1b" : "#1d4ed8");
-        toast.style.borderLeft = `4px solid ${type === "warning" ? "#f59e0b" : (type === "danger" ? "#ef4444" : "#3b82f6")}`;
-        toast.style.padding = "15px 20px";
-        toast.style.borderRadius = "8px";
-        toast.style.boxShadow = "0 4px 15px rgba(0,0,0,0.1)";
-        toast.style.fontWeight = "bold";
-        toast.style.fontSize = "0.9rem";
-        toast.style.opacity = "0";
-        toast.style.transform = "translateX(50px)";
-        toast.style.transition = "all 0.3s ease";
-        toast.innerHTML = `<div>${title}</div><div style="font-size:0.8rem; font-weight:400; margin-top:4px;">${msg}</div>`;
+        const colors = {
+            warning: { bg: "#fffbeb", text: "#b45309", border: "#f59e0b" },
+            danger: { bg: "#fef2f2", text: "#991b1b", border: "#ef4444" },
+            blue: { bg: "#eff6ff", text: "#1d4ed8", border: "#3b82f6" },
+            success: { bg: "#f0fdf4", text: "#166534", border: "#10b981" }
+        };
+        const c = colors[type] || colors.warning;
+        toast.style.cssText = `background:${c.bg}; color:${c.text}; border-left:4px solid ${c.border}; padding:14px 18px; border-radius:8px; box-shadow:0 4px 15px rgba(0,0,0,0.1); font-weight:bold; font-size:0.88rem; opacity:0; transform:translateX(50px); transition:all 0.3s ease; pointer-events:auto;`;
+        toast.innerHTML = `<div>${title}</div><div style="font-size:0.78rem; font-weight:400; margin-top:3px;">${msg}</div>`;
         const container = document.getElementById("toast-container");
-        if(container) {
+        if (container) {
             container.appendChild(toast);
             setTimeout(() => { toast.style.opacity = "1"; toast.style.transform = "translateX(0)"; }, 10);
-            setTimeout(() => { 
-                toast.style.opacity = "0"; toast.style.transform = "translateX(50px)"; 
+            setTimeout(() => {
+                toast.style.opacity = "0"; toast.style.transform = "translateX(50px)";
                 setTimeout(() => toast.remove(), 300);
-            }, 6000); 
+            }, 5000);
         }
     };
 
-    // Listen for filter changes natively
-    const filterSelect = document.getElementById("driver-filter");
-    if(filterSelect) {
-        filterSelect.addEventListener('change', (e) => {
-            renderDrivers(e.target.value);
-        });
-    }
-
-    // ======== Global Theme Controller ========
+    // ======== Theme ========
     const isDark = localStorage.getItem("theme") === "dark";
     if (isDark) document.body.classList.add("dark-mode");
-    
     const themeBtn = document.getElementById("theme-toggle");
-    if(themeBtn) {
+    if (themeBtn) {
+        themeBtn.textContent = isDark ? "☀️" : "🌙";
         themeBtn.addEventListener("click", () => {
             document.body.classList.toggle("dark-mode");
-            const currentDark = document.body.classList.contains("dark-mode");
-            localStorage.setItem("theme", currentDark ? "dark" : "light");
-            window.showSmartAlert("Aesthetic Toggled", currentDark ? "Switched to Midnight Mode" : "Switched to Daylight Mode", "blue");
+            const dark = document.body.classList.contains("dark-mode");
+            localStorage.setItem("theme", dark ? "dark" : "light");
+            themeBtn.textContent = dark ? "☀️" : "🌙";
         });
     }
 
-    // User Session
+    // ======== Auth Guard ========
     const user = JSON.parse(localStorage.getItem("user") || "{}");
-    if (!user.name) {
+    if (!user.name || !user.id) {
         window.location.href = "/";
         return;
     }
@@ -59,300 +54,377 @@ document.addEventListener("DOMContentLoaded", () => {
         window.location.href = "/";
     });
 
-    // ======== Map Initialization (Global view) ========
+    // ======== Tab Navigation ========
+    document.querySelectorAll(".mgr-tab").forEach(tab => {
+        tab.addEventListener("click", () => {
+            document.querySelectorAll(".mgr-tab").forEach(t => {
+                t.style.background = "var(--bg-card)";
+                t.style.color = "var(--text-main)";
+                t.classList.remove("active");
+            });
+            document.querySelectorAll(".mgr-tab-content").forEach(c => {
+                c.style.display = "none";
+                c.classList.remove("active");
+            });
+            tab.style.background = "var(--primary)";
+            tab.style.color = "white";
+            tab.classList.add("active");
+            const targetId = tab.getAttribute("data-tab");
+            const target = document.getElementById(targetId);
+            if (target) {
+                target.style.display = "flex";
+                target.classList.add("active");
+            }
+        });
+    });
+
+    // ======== Map ========
     const map = L.map('map').setView([18.5204, 73.8567], 12);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap contributors'
     }).addTo(map);
+    setTimeout(() => map.invalidateSize(), 200);
 
-    // ======== Live Fleet Movement Logic ========
-    const r1 = [ [18.5204, 73.8567], [18.5304, 73.8580], [18.5404, 73.8600], [18.5500, 73.8680], [18.5600, 73.8750] ];
-    const r2 = [ [18.5404, 73.8600], [18.5304, 73.8400], [18.5204, 73.8300], [18.5100, 73.8200] ];
-    const r3 = [ [18.5300, 73.8800], [18.5400, 73.8900], [18.5500, 73.9000] ];
-    const r4 = [ [18.5100, 73.8500], [18.5000, 73.8400], [18.4900, 73.8300] ];
-    
-    // Smooth interpolator natively generating map frames
-    window.interpolateMap = function(nodes) {
-        let path = [];
-        for (let i = 0; i < nodes.length - 1; i++) {
-            const steps = 40; 
-            for (let j = 0; j <= steps; j++) {
-                path.push([ nodes[i][0] + (nodes[i + 1][0] - nodes[i][0]) * (j / steps), nodes[i][1] + (nodes[i + 1][1] - nodes[i][1]) * (j / steps) ]);
+    // Warehouse marker
+    L.marker([18.5204, 73.8567], {
+        icon: L.divIcon({
+            className: 'custom-marker',
+            html: '<div style="background:#ef4444;color:white;padding:4px 8px;border-radius:12px;font-weight:bold;font-size:0.75rem;white-space:nowrap;border:2px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.3);text-align:center;">🏭 Warehouse</div>',
+            iconSize: [100, 30],
+            iconAnchor: [50, 15]
+        })
+    }).addTo(map).bindPopup("<strong>Central Warehouse Pune</strong><br>Starting point for all deliveries");
+
+    let deliveryMarkers = {};
+    let driverMarkers = {};
+
+    // ======== Fetch & Render Deliveries ========
+    let allDeliveries = [];
+    async function loadDeliveries() {
+        try {
+            const resp = await fetch("/api/deliveries");
+            const data = await resp.json();
+            allDeliveries = data.deliveries || [];
+            document.getElementById("stat-deliveries").textContent = allDeliveries.length;
+
+            const listDiv = document.getElementById("delivery-list");
+            const assignSelect = document.getElementById("assign-delivery");
+
+            // Clear old markers
+            Object.values(deliveryMarkers).forEach(m => map.removeLayer(m));
+            deliveryMarkers = {};
+
+            if (allDeliveries.length === 0) {
+                listDiv.innerHTML = '<div style="text-align:center; padding:30px; color:var(--text-muted);"><div style="font-size:2rem; margin-bottom:8px;">📦</div><em>No deliveries yet. Click "+ Add Delivery" to create one.</em></div>';
+                assignSelect.innerHTML = '<option value="">-- No deliveries available --</option>';
+                return;
             }
-        }
-        return path;
-    };
-    
-    const smoothR1 = window.interpolateMap(r1);
-    const smoothR2 = window.interpolateMap(r2);
-    const smoothR3 = window.interpolateMap(r3);
-    const smoothR4 = window.interpolateMap(r4);
 
-    let globalDrivers = [
-        { id: 1, name: "Driver 1", status: "Moving", speed: 45, route: "Pune Expy Sector A", truck: "TN-01-AB-1234", returnLoad: "Not accepted", lat: smoothR1[0][0], lng: smoothR1[0][1], path: smoothR1, idx: 0 },
-        { id: 2, name: "Driver 2", status: "Idle", speed: 0, route: "Logistics Hub Alpha", truck: "MH-12-CD-5678", returnLoad: "N/A", lat: smoothR3[0][0], lng: smoothR3[0][1], path: smoothR3, idx: 0 },
-        { id: 3, name: "Driver 3", status: "Moving", speed: 52, route: "South District B", truck: "KA-05-EF-9012", returnLoad: "Pending", lat: smoothR2[0][0], lng: smoothR2[0][1], path: smoothR2, idx: 0 },
-        { id: 4, name: "Driver 4", status: "Idle", speed: 0, route: "Warehouse Zone Omega", truck: "DL-01-GH-3456", returnLoad: "N/A", lat: smoothR4[0][0], lng: smoothR4[0][1], path: smoothR4, idx: 0 }
-    ];
-
-    let dynamicMarkers = {};
-
-    function updateOverviewMetrics() {
-        const total = globalDrivers.length;
-        const active = globalDrivers.filter(d => d.status === 'Moving').length;
-        const idle = globalDrivers.filter(d => d.status === 'Idle').length;
-        
-        if(document.getElementById("overview-total")) document.getElementById("overview-total").innerText = total;
-        if(document.getElementById("overview-active")) document.getElementById("overview-active").innerText = active;
-        if(document.getElementById("overview-idle")) document.getElementById("overview-idle").innerText = idle;
-    }
-
-    window.focusDriver = function(driverId) {
-        const d = globalDrivers.find(drv => drv.id === driverId);
-        if(d && map) {
-            map.flyTo([d.lat, d.lng], 16, { animate: true, duration: 1.5 });
-            if(dynamicMarkers[d.id]) {
-                setTimeout(() => dynamicMarkers[d.id].openPopup(), 1500);
-            }
-        }
-    };
-
-    function renderDrivers(filter = 'All') {
-        updateOverviewMetrics();
-        const driverListDiv = document.getElementById("driver-list");
-        if(driverListDiv) {
-            const filteredDrivers = globalDrivers.filter(d => {
-                if(filter === 'Moving') return d.status === 'Moving';
-                if(filter === 'Idle') return d.status === 'Idle';
-                return true;
-            });
-            
-            driverListDiv.innerHTML = filteredDrivers.map(d => {
-                const isMoving = d.status === 'Moving';
+            // Populate delivery list
+            listDiv.innerHTML = allDeliveries.map(d => {
+                const priorityColors = { high: '#ef4444', medium: '#f59e0b', low: '#10b981' };
+                const priorityLabels = { high: '🔴 High', medium: '🟡 Medium', low: '🟢 Low' };
+                const pColor = priorityColors[d.priority] || '#f59e0b';
+                const pLabel = priorityLabels[d.priority] || d.priority;
                 return `
-                <div class="driver-list-item" onclick="window.focusDriver(${d.id})" style="flex-direction:row; align-items:center; gap:12px; padding:12px 15px; cursor:pointer; background:var(--bg-card); border:1px solid var(--panel-border); border-radius:8px; transition:transform 0.1s ease, box-shadow 0.1s ease;">
-                    <div style="flex:1;">
-                        <strong style="color:var(--text-main); font-size:1.1rem; display:block; margin-bottom:4px;">${d.name}</strong>
-                        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.85rem;">
-                            <span style="color:var(--text-muted); font-weight:600;">Speed: <span style="color:${isMoving ? 'var(--primary)' : 'var(--orange)'};">${d.speed} km/h</span></span>
-                        </div>
+                <div class="driver-list-item" onclick="window.focusDelivery(${d.id})" style="flex-direction:column; align-items:stretch; gap:6px; padding:12px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <strong style="color:var(--text-main); font-size:0.95rem;">${d.name}</strong>
+                        <span style="background:${pColor}20; color:${pColor}; padding:2px 8px; border-radius:10px; font-size:0.72rem; font-weight:700; border:1px solid ${pColor}40;">${pLabel}</span>
                     </div>
-                    <div style="text-align:right;">
-                        <span style="display:inline-block; background: ${isMoving ? '#dbeafe' : '#fef3c7'}; border:1px solid ${isMoving ? '#bfdbfe' : '#fde68a'}; color:${isMoving ? '#1d4ed8' : '#d97706'}; padding: 4px 10px; border-radius: 12px; font-size: 0.75rem; font-weight:700;">
-                            ${isMoving ? '🟢 Moving' : '🔴 Idle'}
-                        </span>
+                    <div style="font-size:0.8rem; color:var(--text-muted);">${d.address || 'No address'}</div>
+                    <div style="font-size:0.78rem; color:var(--text-muted); display:flex; gap:12px;">
+                        <span>📍 ${d.latitude.toFixed(4)}, ${d.longitude.toFixed(4)}</span>
+                        <span>⚖️ ${d.demand_kg} kg</span>
                     </div>
-                </div>
-                `;
+                </div>`;
             }).join("");
-        }
 
-        // Wipe old markers gracefully
-        Object.values(dynamicMarkers).forEach(m => map.removeLayer(m));
-        dynamicMarkers = {};
+            // Populate assign dropdown
+            assignSelect.innerHTML = '<option value="">-- Choose Delivery --</option>' +
+                allDeliveries.map(d => `<option value="${d.id}">${d.name} (${d.priority})</option>`).join("");
 
-        // Draw explicitly styled Custom DivIcon Markers for 4 vehicles
-        globalDrivers.forEach(d => {
-            const iconColor = d.status === 'Idle' ? '#f59e0b' : '#3b82f6';
-            const htmlLabel = `<div style="background:${iconColor}; color:white; padding:4px 8px; border-radius:12px; font-weight:bold; font-size:0.8rem; white-space:nowrap; border:2px solid white; box-shadow:0 2px 4px rgba(0,0,0,0.3); text-align:center;">${d.name}</div>`;
-            
-            const customIcon = L.divIcon({
-                className: 'custom-driver-marker',
-                html: htmlLabel,
-                iconSize: [80, 30],
-                iconAnchor: [40, 15]
+            // Add delivery markers to map
+            allDeliveries.forEach(d => {
+                const marker = L.marker([d.latitude, d.longitude], {
+                    icon: L.divIcon({
+                        className: 'custom-marker',
+                        html: `<div style="background:#f59e0b;color:white;padding:3px 7px;border-radius:10px;font-weight:bold;font-size:0.7rem;white-space:nowrap;border:2px solid white;box-shadow:0 2px 4px rgba(0,0,0,0.25);text-align:center;">📦 ${d.name.substring(0, 15)}</div>`,
+                        iconSize: [120, 26],
+                        iconAnchor: [60, 13]
+                    })
+                }).addTo(map);
+                marker.bindPopup(`
+                    <div style="font-size:0.9rem; min-width:160px;">
+                        <strong style="font-size:1.05rem; color:#3b82f6;">${d.name}</strong><br>
+                        <small style="color:#64748b;">${d.address || ''}</small>
+                        <hr style="margin:6px 0; border:0; border-top:1px solid #ccc;">
+                        <div><strong>Priority:</strong> ${d.priority}</div>
+                        <div><strong>Weight:</strong> ${d.demand_kg} kg</div>
+                        <div><strong>Time Window:</strong> ${d.time_window_start} - ${d.time_window_end}</div>
+                    </div>
+                `);
+                deliveryMarkers[d.id] = marker;
             });
 
-            const marker = L.marker([d.lat, d.lng], { icon: customIcon }).addTo(map);
-            
-            const speedColor = d.speed > 60 ? 'red' : 'green';
-            const popupHTML = `
-                <div style="font-size:0.9rem; min-width:140px;">
-                    <strong style="color:var(--primary); font-size:1.1rem;">${d.name}</strong><br>
-                    <small style="color:var(--text-muted);">${d.truck}</small>
-                    <hr style="margin:5px 0; border:0; border-top:1px solid #ccc;">
-                    <div style="margin-top:5px;"><strong>Status:</strong> <span style="background:${iconColor}; color:white; padding:2px 5px; border-radius:4px; font-size:0.75rem;">${d.status}</span></div>
-                    <div style="margin-top:5px;"><strong>Speed:</strong> <span style="color:${d.status === 'Idle' ? 'var(--orange)' : speedColor}; font-weight:600;">${d.status === 'Idle' ? '0 km/h' : d.speed + ' km/h'}</span></div>
-                    <div style="margin-top:5px;"><strong>Route:</strong> <span style="color:var(--text-main); font-weight:500;">${d.route}</span></div>
-                </div>
-            `;
-            marker.bindPopup(popupHTML);
-            dynamicMarkers[d.id] = marker;
-        });
+        } catch (err) {
+            console.error("Error loading deliveries:", err);
+        }
     }
-    renderDrivers();
 
-    // Independent Vehicle Locomotion Tick System!
-    setInterval(() => {
-        globalDrivers.forEach(d => {
-            if(d.status === 'Moving' && d.path) {
-                if(d.idx < d.path.length - 1) {
-                    d.idx++;
-                    d.lat = d.path[d.idx][0];
-                    d.lng = d.path[d.idx][1];
-                    // Securely slide the Leaflet map bounds for individual drivers
-                    if(dynamicMarkers[d.id]) {
-                        dynamicMarkers[d.id].setLatLng([d.lat, d.lng]);
-                        
-                        // Organic live speed fluctuation
-                        if(Math.random() > 0.6) d.speed = Math.floor(Math.random()*(65-45)+45);
-                        
-                        // Live refresh bounds of actively opened popups exactly like LocoNav!
-                        if(dynamicMarkers[d.id].isPopupOpen()){
-                            const speedColor = d.speed > 60 ? 'red' : 'green';
-                            const iconColor = '#3b82f6';
-                            dynamicMarkers[d.id].getPopup().setContent(`
-                                <div style="font-size:0.9rem; min-width:140px;">
-                                    <strong style="color:var(--primary); font-size:1.1rem;">${d.name}</strong><br>
-                                    <small style="color:var(--text-muted);">${d.truck}</small>
-                                    <hr style="margin:5px 0; border:0; border-top:1px solid #ccc;">
-                                    <div style="margin-top:5px;"><strong>Status:</strong> <span style="background:${iconColor}; color:white; padding:2px 5px; border-radius:4px; font-size:0.75rem;">${d.status}</span></div>
-                                    <div style="margin-top:5px;"><strong>Speed:</strong> <span style="color:${speedColor}; font-weight:600;">${d.speed} km/h</span></div>
-                                    <div style="margin-top:5px;"><strong>Route:</strong> <span style="color:var(--text-main); font-weight:500;">${d.route}</span></div>
-                                </div>
-                            `);
-                        }
-                    }
-                }
+    window.focusDelivery = (id) => {
+        const d = allDeliveries.find(x => x.id === id);
+        if (d && map) {
+            map.flyTo([d.latitude, d.longitude], 15, { animate: true, duration: 1 });
+            if (deliveryMarkers[d.id]) {
+                setTimeout(() => deliveryMarkers[d.id].openPopup(), 1000);
             }
-        });
-    }, 400);
+        }
+    };
 
-    // AI Auto Assign Return Loads
-    const btnAssign = document.getElementById("btn-assign-load");
-    if(btnAssign){
-        btnAssign.addEventListener("click", (e) => {
-            const btn = e.target;
-            btn.innerHTML = "⏳ AI Analyzing global cargo matrix...";
-            
-            setTimeout(() => {
-                btn.innerHTML = "✅ Return Loads Assigned Optimally!";
-                btn.classList.replace("btn-primary", "btn-success");
-                
-                globalDrivers[1].status = "Moving"; // Switches driver 2 off idle
-                globalDrivers[1].returnLoad = "Assigned via AI";
-                renderDrivers();
-                
-                setTimeout(() => {
-                    btn.innerHTML = "🎯 Auto-Assign Return Loads via AI";
-                    btn.classList.replace("btn-success", "btn-primary");
-                }, 3000);
-                
-            }, 1500);
-        });
+    // ======== Fetch & Render Drivers ========
+    let allDrivers = [];
+    async function loadDrivers() {
+        try {
+            const resp = await fetch("/api/auth/drivers");
+            const data = await resp.json();
+            allDrivers = data.drivers || [];
+            document.getElementById("stat-drivers").textContent = allDrivers.length;
+
+            const listDiv = document.getElementById("driver-list");
+            const assignSelect = document.getElementById("assign-driver");
+
+            if (allDrivers.length === 0) {
+                listDiv.innerHTML = '<div style="text-align:center; padding:30px; color:var(--text-muted);"><div style="font-size:2rem; margin-bottom:8px;">🚚</div><em>No drivers registered yet. Drivers must register via the login page.</em></div>';
+                assignSelect.innerHTML = '<option value="">-- No drivers available --</option>';
+                return;
+            }
+
+            listDiv.innerHTML = allDrivers.map(d => `
+                <div class="driver-list-item" onclick="window.focusDriverOnMap('${d.name}')" style="flex-direction:row; align-items:center; gap:12px; padding:12px 15px;">
+                    <div style="width:36px; height:36px; border-radius:50%; background:linear-gradient(135deg, #3b82f6, #6366f1); display:flex; align-items:center; justify-content:center; color:white; font-weight:800; font-size:0.9rem; flex-shrink:0;">${d.name.charAt(0).toUpperCase()}</div>
+                    <div style="flex:1;">
+                        <strong style="color:var(--text-main); font-size:0.95rem;">${d.name}</strong>
+                        <div style="font-size:0.78rem; color:var(--text-muted);">ID: ${d.id}</div>
+                    </div>
+                    <span id="driver-status-${d.id}" style="display:inline-block; background:#fef3c7; border:1px solid #fde68a; color:#d97706; padding:3px 10px; border-radius:12px; font-size:0.72rem; font-weight:700;">⚪ Offline</span>
+                </div>
+            `).join("");
+
+            assignSelect.innerHTML = '<option value="">-- Choose Driver --</option>' +
+                allDrivers.map(d => `<option value="${d.id}">${d.name}</option>`).join("");
+
+        } catch (err) {
+            console.error("Error loading drivers:", err);
+        }
     }
 
-    // ======== Live GPS Database Polling ========
-    setInterval(async () => {
-        
-        // Intercept Global SOS Emergency Protocols natively across localhost
+    window.focusDriverOnMap = (driverName) => {
+        const markerId = "live-" + driverName;
+        if (driverMarkers[markerId]) {
+            const latLng = driverMarkers[markerId].getLatLng();
+            map.flyTo(latLng, 16, { animate: true, duration: 1.2 });
+            setTimeout(() => driverMarkers[markerId].openPopup(), 1200);
+        } else {
+            showSmartAlert("📍 Driver Offline", `${driverName} has not started tracking yet.`, "warning");
+        }
+    };
+
+    // ======== Live GPS Tracking ========
+    async function pollLiveTracking() {
+        // Check SOS alerts 
         const sosData = localStorage.getItem("SOS_ALERT");
         if (sosData) {
             const sos = JSON.parse(sosData);
-            window.showSmartAlert("🆘 EMERGENCY DECLARED", `CRITICAL: <strong>${sos.driver}</strong> triggered SOS protocol at lat/lng [${sos.lat.toFixed(4)}, ${sos.lng.toFixed(4)}]!`, "danger");
+            showSmartAlert("🆘 EMERGENCY", `${sos.driver} triggered SOS at [${sos.lat.toFixed(4)}, ${sos.lng.toFixed(4)}]!`, "danger");
             localStorage.removeItem("SOS_ALERT");
-            
-            // Aggressively pan the Manager map to the emergency site
-            map.flyTo([sos.lat, sos.lng], 16, {animate: true, duration: 2});
+            map.flyTo([sos.lat, sos.lng], 16, { animate: true, duration: 2 });
         }
 
         try {
             const resp = await fetch("/api/tracking/live");
             if (!resp.ok) return;
             const liveDrivers = await resp.json();
-            
-            liveDrivers.forEach((latest) => {
+
+            let activeCount = 0;
+
+            liveDrivers.forEach(latest => {
                 const markerId = "live-" + latest.driver;
-                
-                if(!dynamicMarkers[markerId]) {
-                    // Custom icon for truck
-                    dynamicMarkers[markerId] = L.circleMarker([latest.lat, latest.lng], {
-                        color: '#0ea5e9', fillColor: '#0ea5e9', fillOpacity: 0.8, radius: 8
+                activeCount++;
+
+                // Update driver status badge
+                const driver = allDrivers.find(d => d.name === latest.driver);
+                if (driver) {
+                    const statusEl = document.getElementById(`driver-status-${driver.id}`);
+                    if (statusEl) {
+                        const isMoving = latest.status && latest.status.includes("Moving");
+                        statusEl.style.background = isMoving ? '#dbeafe' : '#dcfce7';
+                        statusEl.style.borderColor = isMoving ? '#bfdbfe' : '#bbf7d0';
+                        statusEl.style.color = isMoving ? '#1d4ed8' : '#16a34a';
+                        statusEl.textContent = isMoving ? '🟢 Moving' : '🟡 Online';
+                    }
+                }
+
+                if (!driverMarkers[markerId]) {
+                    driverMarkers[markerId] = L.marker([latest.lat, latest.lng], {
+                        icon: L.divIcon({
+                            className: 'custom-marker',
+                            html: `<div style="background:#3b82f6;color:white;padding:4px 8px;border-radius:12px;font-weight:bold;font-size:0.75rem;white-space:nowrap;border:2px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.3);text-align:center;">🚚 ${latest.driver}</div>`,
+                            iconSize: [120, 30],
+                            iconAnchor: [60, 15]
+                        })
                     }).addTo(map);
                 } else {
-                    dynamicMarkers[markerId].setLatLng([latest.lat, latest.lng]);
+                    driverMarkers[markerId].setLatLng([latest.lat, latest.lng]);
                 }
-                
-                const popupContent = `
-                    <div style="font-size:0.9rem;">
-                        <strong style="font-size:1.1rem; color:var(--primary);">${latest.driver}</strong><br>
-                        <hr style="margin:8px 0; border:0; border-top:1px solid #ccc;">
-                        <strong>Delivery Status:</strong> <span style="color:var(--green)">${latest.status}</span><br>
-                        <strong>Live Speed:</strong> <span style="color:var(--orange); font-weight:700;">${latest.speed} km/h</span><br>
-                        <strong>Last Sync:</strong> ${latest.time}
-                    </div>
-                `;
-                
-                dynamicMarkers[markerId].bindPopup(popupContent);
 
-                // Prevent DB backend polling from overwriting our explicit 4-driver map simulation completely.
-                // Smart Alerts and emergency protocols continue to work natively!
-                
-                // ======== Manager Smart Alerts ========
-                if(latest.speed > 60 && Math.random() < 0.2) {
-                    window.showSmartAlert("🚨 Overspeed Alert", `${latest.driver} is driving dangerously fast at ${latest.speed} km/h!`, "danger");
-                }
-                if(latest.status.includes('Idle') && Math.random() < 0.05) {
-                    window.showSmartAlert("⏱️ Delay Alert", `${latest.driver} has encountered an unexpected stop/delay.`, "warning");
+                driverMarkers[markerId].bindPopup(`
+                    <div style="font-size:0.9rem; min-width:150px;">
+                        <strong style="font-size:1.1rem; color:#3b82f6;">${latest.driver}</strong>
+                        <hr style="margin:6px 0; border:0; border-top:1px solid #ccc;">
+                        <div><strong>Status:</strong> <span style="color:#10b981">${latest.status}</span></div>
+                        <div><strong>Speed:</strong> <span style="color:#f59e0b; font-weight:700;">${latest.speed} km/h</span></div>
+                        <div><strong>Last Sync:</strong> ${latest.time}</div>
+                    </div>
+                `);
+
+                // Alerts
+                if (latest.speed > 60 && Math.random() < 0.15) {
+                    showSmartAlert("🚨 Overspeed", `${latest.driver} at ${latest.speed} km/h!`, "danger");
                 }
             });
-            renderDrivers();
-            
+
+            document.getElementById("stat-active").textContent = activeCount;
+
         } catch (err) {
-            console.error("Failed fetching live fleet DB:", err);
+            // Silently fail
         }
-    }, 2000);
+    }
 
-    // ======== Analytics Charts Initialization ========
-    const initCharts = () => {
-        if(typeof Chart === 'undefined') return;
+    // ======== Add Delivery ========
+    document.getElementById("btn-add-delivery").addEventListener("click", () => {
+        document.getElementById("add-delivery-modal").classList.add("active");
+    });
 
-        // Chart 1: Fuel Usage
-        new Chart(document.getElementById('chart-fuel'), {
-            type: 'bar',
-            data: {
-                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-                datasets: [{
-                    label: 'Fuel Usage (Liters)',
-                    data: [320, 450, 310, 570, 430, 290, 180],
-                    backgroundColor: '#3b82f6',
-                    borderRadius: 4
-                }]
-            },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { title: { display:true, text:'Weekly Fuel Consumption' } } }
-        });
+    document.getElementById("addDeliveryForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const name = document.getElementById("del-name").value.trim();
+        const address = document.getElementById("del-address").value.trim();
+        const lat = parseFloat(document.getElementById("del-lat").value);
+        const lng = parseFloat(document.getElementById("del-lng").value);
+        const priority = document.getElementById("del-priority").value;
+        const weight = parseFloat(document.getElementById("del-weight").value) || 10;
 
-        // Chart 2: Profit Tracker
-        new Chart(document.getElementById('chart-profit'), {
-            type: 'line',
-            data: {
-                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-                datasets: [{
-                    label: 'Net Profit (₹)',
-                    data: [25000, 32000, 28000, 41000, 31000, 15000, 12000],
-                    borderColor: '#10b981',
-                    borderWidth: 3,
-                    tension: 0.4
-                }]
-            },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { title: { display:true, text:'Gross Profit Margins' } } }
-        });
+        try {
+            const resp = await fetch("/api/deliveries", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    name, address, latitude: lat, longitude: lng,
+                    priority, demand_kg: weight
+                })
+            });
+            const data = await resp.json();
+            if (resp.ok) {
+                showSmartAlert("✅ Delivery Added", data.message, "success");
+                document.getElementById("add-delivery-modal").classList.remove("active");
+                document.getElementById("addDeliveryForm").reset();
+                loadDeliveries();
+            } else {
+                showSmartAlert("❌ Error", data.detail || "Failed to add delivery", "danger");
+            }
+        } catch (err) {
+            showSmartAlert("❌ Error", "Server unavailable", "danger");
+        }
+    });
 
-        // Chart 3: Trip Completion
-        new Chart(document.getElementById('chart-trips'), {
-            type: 'doughnut',
-            data: {
-                labels: ['Completed', 'In Transit', 'Delayed'],
-                datasets: [{
-                    data: [142, 14, 2],
-                    backgroundColor: ['#10b981', '#3b82f6', '#f59e0b'],
-                    borderWidth: 0
-                }]
-            },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { title: { display:true, text:'Global Fleet Status' } } }
-        });
-    };
-    // Let HTML DOM settle then load charts
-    setTimeout(initCharts, 200);
+    // ======== Assign Delivery ========
+    document.getElementById("btn-assign").addEventListener("click", async () => {
+        const deliveryId = parseInt(document.getElementById("assign-delivery").value);
+        const driverId = parseInt(document.getElementById("assign-driver").value);
+        const notes = document.getElementById("assign-notes").value.trim();
+        const msgDiv = document.getElementById("assign-msg");
 
+        if (!deliveryId || !driverId) {
+            msgDiv.textContent = "Please select both a delivery and a driver.";
+            msgDiv.style.color = "var(--red)";
+            return;
+        }
+
+        try {
+            const resp = await fetch("/api/assignments", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    delivery_id: deliveryId,
+                    driver_id: driverId,
+                    manager_id: user.id,
+                    notes
+                })
+            });
+            const data = await resp.json();
+            if (resp.ok) {
+                msgDiv.textContent = data.message;
+                msgDiv.style.color = "var(--green)";
+                showSmartAlert("✅ Assigned", data.message, "success");
+                loadAssignments();
+            } else {
+                msgDiv.textContent = data.detail || "Assignment failed";
+                msgDiv.style.color = "var(--red)";
+            }
+        } catch (err) {
+            msgDiv.textContent = "Server error";
+            msgDiv.style.color = "var(--red)";
+        }
+    });
+
+    // ======== Load Assignments ========
+    async function loadAssignments() {
+        try {
+            const resp = await fetch(`/api/assignments?manager_id=${user.id}`);
+            const data = await resp.json();
+            const assignments = data.assignments || [];
+
+            const listDiv = document.getElementById("assignment-list");
+            if (assignments.length === 0) {
+                listDiv.innerHTML = '<em style="color:var(--text-muted); font-size:0.85rem; padding:12px;">No assignments yet.</em>';
+                return;
+            }
+
+            listDiv.innerHTML = assignments.map(a => {
+                const statusColors = {
+                    pending: '#f59e0b', accepted: '#3b82f6',
+                    in_progress: '#6366f1', completed: '#10b981'
+                };
+                const sColor = statusColors[a.status] || '#64748b';
+                return `
+                <div class="top-card" style="padding:10px; border-left:3px solid ${sColor};">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <strong style="font-size:0.88rem;">${a.delivery ? a.delivery.name : 'Delivery #' + a.delivery_id}</strong>
+                        <span style="background:${sColor}20; color:${sColor}; padding:2px 8px; border-radius:10px; font-size:0.72rem; font-weight:700; border:1px solid ${sColor}40; text-transform:uppercase;">${a.status}</span>
+                    </div>
+                    <div style="font-size:0.78rem; color:var(--text-muted); margin-top:4px;">
+                        Driver: <strong>${a.driver_name || 'Unknown'}</strong> • ${new Date(a.created_at).toLocaleDateString()}
+                    </div>
+                </div>`;
+            }).join("");
+        } catch (err) {
+            console.error("Error loading assignments:", err);
+        }
+    }
+
+    // ======== Refresh Drivers ========
+    document.getElementById("btn-refresh-drivers").addEventListener("click", () => {
+        loadDrivers();
+        showSmartAlert("🔄 Refreshed", "Driver list updated.", "blue");
+    });
+
+    // ======== Initial Load ========
+    loadDeliveries();
+    loadDrivers();
+    loadAssignments();
+
+    // Poll live tracking every 3 seconds
+    setInterval(pollLiveTracking, 3000);
+    pollLiveTracking();
 });

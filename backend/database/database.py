@@ -40,7 +40,8 @@ def init_db():
     Called once at application startup.
     """
     from backend.database.models import (
-        Warehouse, DeliveryLocation, Vehicle, DeliveryJob, RouteStop
+        Warehouse, DeliveryLocation, Vehicle, DeliveryJob, RouteStop,
+        User, Trip, TrackingLog, DeliveryAssignment
     )
     Base.metadata.create_all(bind=engine)
     print("Database tables created successfully!")

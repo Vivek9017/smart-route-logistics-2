@@ -12,7 +12,7 @@ import os
 
 from backend.database.database import init_db
 from backend.database.seed_data import seed_database
-from backend.routes import delivery, optimization, tracking, weather, auth
+from backend.routes import delivery, optimization, tracking, weather, auth, assignments
 from backend.agents.monitoring_agent import MonitoringAgent
 
 # --- Initialize FastAPI App ---
@@ -41,6 +41,7 @@ app.include_router(optimization.router)
 app.include_router(tracking.router)
 app.include_router(weather.router)
 app.include_router(auth.router)
+app.include_router(assignments.router)
 
 # --- Serve Frontend Static Files ---
 frontend_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "frontend")
@@ -116,6 +117,14 @@ async def serve_driver():
 @app.get("/manager.html")
 async def serve_manager():
     path = os.path.join(frontend_dir, "manager.html")
+    if os.path.exists(path):
+        return FileResponse(path)
+    raise HTTPException(status_code=404, detail="Not Found")
+
+
+@app.get("/index.html")
+async def serve_index():
+    path = os.path.join(frontend_dir, "index.html")
     if os.path.exists(path):
         return FileResponse(path)
     raise HTTPException(status_code=404, detail="Not Found")

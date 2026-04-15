@@ -1,42 +1,29 @@
 """
-Seed the database with sample data for Pune, India.
-Includes 1 warehouse, 8 delivery locations, and 3 vehicles.
+Seed the database with essential data only.
+Only seeds the warehouse location (Pune, India). No dummy users or data.
 """
 from backend.database.database import SessionLocal, init_db
-from backend.database.models import Warehouse, DeliveryLocation, Vehicle, User, Trip
+from backend.database.models import Warehouse
 
 
 def seed_database():
-    """Populate database with sample data for demonstration."""
+    """Populate database with the warehouse location only."""
     init_db()
     db = SessionLocal()
 
     try:
-        # Check if data already exists
-        if db.query(Warehouse).count() > 0 and db.query(User).count() > 0:
-            print("Database already seeded. Skipping...")
+        if db.query(Warehouse).count() > 0:
+            print("Warehouse already exists. Skipping seed.")
             return
 
-        if db.query(User).count() == 0:
-            driver1 = User(name="John Driver", role="driver", phone="1234567890", password="password")
-            driver2 = User(name="Mike Driver", role="driver", phone="0987654321", password="password")
-            manager1 = User(name="Alice Manager", role="manager", phone="1111111111", password="password")
-            db.add_all([driver1, driver2, manager1])
-            print("Users seeded successfully (2 drivers, 1 manager).")
-            
-        # --- Warehouse (Central Pune) ---
-        if db.query(Warehouse).count() == 0:
-            warehouse = Warehouse(
-                name="Central Warehouse Pune",
-                latitude=18.5204,
-                longitude=73.8567,
-            )
-            db.add(warehouse)
-            print("Database seeded successfully with Warehouse ONLY!")
-            print(f"   Warehouse: Central Warehouse Pune")
-            print(f"   (No dummy delivery locations or vehicles loaded)")
-
+        warehouse = Warehouse(
+            name="Central Warehouse Pune",
+            latitude=18.5204,
+            longitude=73.8567,
+        )
+        db.add(warehouse)
         db.commit()
+        print("✅ Warehouse seeded: Central Warehouse Pune")
 
     except Exception as e:
         db.rollback()
