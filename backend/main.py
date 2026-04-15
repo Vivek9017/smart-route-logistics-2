@@ -92,6 +92,7 @@ async def websocket_tracking(websocket: WebSocket, job_id: int):
 
 # --- Serve Frontend ---
 @app.get("/")
+@app.get("/login.html")
 async def serve_frontend():
     """Serve the login page by default."""
     login_path = os.path.join(frontend_dir, "login.html")
